@@ -1,158 +1,161 @@
 """
-Lädt die drei Nav-CSV-Dateien in das Schema `raw` einer DuckDB-Datei.
+Load the extracted Nav CSVs into the `raw` schema of a DuckDB database.
 
-Arbeitsteilung:
-  Python (hier): Dateien lesen und die Excel-Struktur auflösen
-                 (Überschriftenblöcke, leere Spalte, Branchenzugehörigkeit).
-  dbt (später):  Zahlen umwandeln, Summenzeilen filtern, Monate in Zeilen
-                 drehen, Fylke zuordnen, testen.
+Responsibilities:
+  Python (here): resolve the Excel layout (title rows, header blocks,
+                 empty columns, section assignment).
+  dbt:           cast types, filter total rows, unpivot months,
+                 map counties, test.
 
-Alle Werte bleiben TEXT: "1.349" (Tausenderpunkt), "2,6" (Dezimalkomma),
-"*" (unterdrückt) und "0301" (führende Null) werden nicht verändert.
+All source values stay VARCHAR: "*" (suppressed) and "03" (leading zero)
+must survive unchanged.
 
-Aufruf:  python src/ingest/load_raw.py
+Usage: python src/ingest/load_raw.py
 """
 
 import csv
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
 
-# Projekt-Hauptordner: zwei Ebenen über src/ingest/. So funktioniert das
-# Skript unabhängig davon, aus welchem Ordner du es startest.
+# Project root, two levels above src/ingest/. Independent of the working dir.
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "data" / "warehouse.duckdb"
-
-LEDIGE_FILE = ROOT / "data/raw/nav_ledige/2026/fylke_kommune_desember.csv"
-KOMMUNE_FILE = ROOT / "data/raw/nav_stillinger/2026/kommune.csv"
-YRKE_FILE = ROOT / "data/raw/nav_stillinger/2026/yrke.csv"
-
-# ACHTUNG: Die Arbeitslosen-Datei enthält KEINE Monatsangabe.
-# Prüfe in der Nav-Quelle, für welchen Monat sie gilt, und passe den Wert an.
-LEDIGE_PERIODE = "2026-11"
-
+RAW_DIR = ROOT / "data" / "raw"
 YEAR = "2026"
+
+LEDIGE_FILE = RAW_DIR / "nav_ledige" / YEAR / "fylke_kommune.csv"
+KOMMUNE_FILE = RAW_DIR / "nav_stillinger" / YEAR / "kommune.csv"
+YRKE_FILE = RAW_DIR / "nav_stillinger" / YEAR / "yrke.csv"
+
 MONTHS = ["Januar", "Februar", "Mars", "April", "Mai", "Juni", "Juli",
-          "August", "September", "Oktober", "November"]
-MONTH_COLUMNS = [m.lower() for m in MONTHS]  # Spaltennamen in DuckDB
+          "August", "September", "Oktober", "November", "Desember"]
+# Always 12 columns, so the schema stays stable across monthly releases.
+MONTH_COLUMNS = [m.lower() for m in MONTHS]
 
 
-def read_rows(path, encoding):
-    """Liest eine CSV mit Semikolon und gibt eine Liste von Zeilen zurück.
-
-    Die Dateien haben unterschiedliche Kodierungen:
-      - Arbeitslose: cp1252 (normaler CSV-Export aus Excel unter Windows)
-      - Stellen:     utf-8-sig (UTF-8 mit BOM; "-sig" entfernt das BOM)
-    """
-    with path.open(encoding=encoding, newline="") as f:
-        return list(csv.reader(f, delimiter=";"))
-
-
-def parse_ledige(path):
-    """Arbeitslose: eine saubere Tabelle mit genau einer Kopfzeile.
-
-    Die Datei mischt Ebenen (Land, Fylke, Kommune) und enthält doppelte
-    Zeilen (z. B. "Ukjent"). Alles bleibt in raw; dbt filtert später.
-    """
-    rows = read_rows(path, "cp1252")
-    expected = ["Fylkenr", "Fylkenavn", "Kommunenr", "Kommunenavn",
-                "Antall helt ledige",
-                "Helt ledige i prosent av arbeidsstyrken"]
-    # Lieber abbrechen als falsche Spalten laden.
-    if rows[0] != expected:
-        raise ValueError(f"Unerwartete Spalten in {path.name}: {rows[0]}")
-
-    result = []
-    # enumerate(..., start=2): Zeilennummer in der Originaldatei merken.
-    for line_no, row in enumerate(rows[1:], start=2):
-        if len(row) != len(expected):
-            raise ValueError(f"{path.name}, Zeile {line_no}: {row}")
-        result.append([*row, LEDIGE_PERIODE, path.name, line_no])
-
-    columns = ["fylke_nr", "fylke_navn", "kommune_nr", "kommune_navn",
-               "helt_ledige", "ledige_prosent", "periode"]
-    return columns, result
+def read_rows(path):
+    """Read a comma-separated UTF-8 CSV into a list of stripped rows."""
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return [[cell.strip() for cell in row] for row in csv.reader(f)]
 
 
 def month_positions(header, path):
-    """Findet die Spaltenposition jedes Monats anhand der Kopfzeile.
+    """Map month name -> column index, based on a header row.
 
-    Dadurch stört die leere Spalte zwischen Januar und Februar nicht.
+    Resolving by name skips the empty columns in the Excel layout.
     """
-    found = [name.strip() for name in header[1:] if name.strip()]
-    if found != MONTHS:
-        raise ValueError(f"Unerwartete Monate in {path.name}: {found}")
-    return [header.index(month) for month in MONTHS]
+    found = [cell for cell in header if cell in MONTHS]
+    # A release covers January up to the reporting month, without gaps.
+    if found != MONTHS[:len(found)]:
+        raise ValueError(f"Unexpected months in {path.name}: {found}")
+    return {month: header.index(month) for month in found}
 
 
-def parse_stillinger_kommune(path):
-    """Stellen je Kommune. Die erste Spalte ist z. B. "0301 Oslo - Oslove"."""
-    rows = read_rows(path, "utf-8-sig")
-    header = rows[0]
-    positions = month_positions(header, path)
-
-    # Spalten ohne Überschrift dürfen wir nur weglassen, wenn sie leer sind.
-    unused = [i for i in range(1, len(header)) if i not in positions]
-    if any(row[i].strip() for row in rows[1:] for i in unused):
-        raise ValueError(f"{path.name}: Spalte ohne Überschrift enthält Daten")
-
-    # Die Zeile "I alt" (Gesamtsumme) bleibt drin, als Kontrollwert für dbt.
-    result = [
-        [row[0].strip(), *[row[i] for i in positions], YEAR, path.name, n]
-        for n, row in enumerate(rows[1:], start=2)
-        if row and row[0].strip()
-    ]
-    return ["kommune", *MONTH_COLUMNS, "aar"], result
+def month_values(row, positions):
+    """Return 12 values; months not yet published are None."""
+    return [row[positions[m]] if m in positions else None for m in MONTHS]
 
 
-def parse_stillinger_yrke(path):
-    """Stellen je Beruf: viele kleine Tabellen untereinander.
+def row_type(label):
+    """Flag totals instead of dropping them; dbt uses them in tests."""
+    return "total" if label.startswith("I alt") else "detail"
 
-    Aufbau je Block:
-        Ledere;;;;                  <- Branche (nur erste Zelle gefüllt)
-        ;Januar;Februar;...         <- Kopfzeile (erste Zelle leer)
-        I alt ledere;1.666;...      <- Summe der Branche
-        Politikere og toppledere;.. <- einzelne Berufsgruppe
-        ;;;;                        <- Leerzeile (manchmal fehlt sie)
 
-    Wir merken uns die zuletzt gelesene Branche und schreiben sie in jede
-    folgende Datenzeile. So bleibt die Zuordnung erhalten.
+def check_year(rows, path):
+    """Guard against loading a file from another year into this folder."""
+    for row in rows[:10]:
+        for cell in row:
+            match = re.fullmatch(r"Januar - \w+ (\d{4})", cell)
+            if match and match.group(1) == YEAR:
+                return
+    raise ValueError(f"{path.name}: no title for year {YEAR}")
+
+
+def parse_blocks(path):
+    """Parse a sheet made of stacked tables (unemployment and occupation).
+
+    Layout per block (column 0 is always empty):
+        ,Rogaland,,,                 <- section (only the label set)
+        ,,Januar,Februar,...         <- header
+        ,I alt Rogaland,5815,...     <- section total
+        ,1101 Eigersund,197,...      <- detail row
+
+    The last seen section is carried forward onto every data row.
     """
-    rows = read_rows(path, "utf-8-sig")
-    branche = None
+    rows = read_rows(path)
+    check_year(rows, path)
+    section = None
     positions = None
     result = []
 
     for n, row in enumerate(rows, start=1):
-        first = row[0].strip() if row else ""
-        others = [cell.strip() for cell in row[1:]]
-
-        if not first and not any(others):
-            continue  # Leerzeile
-        if not first:
-            positions = month_positions(row, path)  # Kopfzeile eines Blocks
+        if "Januar" in row:
+            positions = month_positions(row, path)
             continue
-        if not any(others):
-            # Titel ("Januar - november 2026") oder Name einer Branche.
-            # Der Titel wird direkt danach von "Ledere" überschrieben.
-            branche, positions = first, None
+
+        label = row[1] if len(row) > 1 else ""
+        if not label:
+            continue  # blank line or sheet heading
+        if not any(row[2:]):
+            # Section name. Title lines also match and get overwritten.
+            section, positions = label, None
             continue
-        if branche is None or positions is None:
-            raise ValueError(f"{path.name}, Zeile {n}: Daten ohne Kopfzeile")
+        if positions is None:
+            if section is None:
+                continue  # sheet heading above the first section
+            raise ValueError(f"{path.name}, line {n}: data without header")
 
-        # "I alt ..." ist die Branchensumme. Wir laden sie mit und
-        # kennzeichnen sie, statt sie hier zu löschen.
-        row_type = "total" if first.startswith("I alt ") else "detail"
-        result.append([branche, first, row_type,
-                       *[row[i] for i in positions], YEAR, path.name, n])
+        result.append([section, label, row_type(label),
+                       *month_values(row, positions), YEAR, path.name, n])
+    return result
 
-    return ["branche", "yrke", "row_type", *MONTH_COLUMNS, "aar"], result
+
+def parse_ledige(path):
+    """Unemployment by municipality; the section is the county name."""
+    columns = ["fylke_navn", "kommune", "row_type", *MONTH_COLUMNS, "aar"]
+    return columns, parse_blocks(path)
+
+
+def parse_stillinger_yrke(path):
+    """Vacancies by occupation; the section is the branch."""
+    columns = ["branche", "yrke", "row_type", *MONTH_COLUMNS, "aar"]
+    return columns, parse_blocks(path)
+
+
+def parse_stillinger_kommune(path):
+    """Vacancies by municipality: one flat table below the title rows.
+
+    Columns: empty, county number, "<nr> <name>", months.
+    """
+    rows = read_rows(path)
+    check_year(rows, path)
+    positions = None
+    result = []
+
+    for n, row in enumerate(rows, start=1):
+        if "Januar" in row:
+            positions = month_positions(row, path)
+            continue
+        if positions is None or not any(row):
+            continue  # title rows and blank lines
+
+        fylke_nr, label = row[1], row[2]
+        result.append([fylke_nr, label, row_type(label),
+                       *month_values(row, positions), YEAR, path.name, n])
+
+    columns = ["fylke_nr", "kommune", "row_type", *MONTH_COLUMNS, "aar"]
+    return columns, result
 
 
 def write_table(con, table, columns, rows):
-    """Legt raw.<table> neu an (idempotent: kein Anhängen, keine Duplikate)."""
-    # Diese drei Spalten dokumentieren die Herkunft jeder Zeile.
+    """Recreate raw.<table>. Full refresh, so reruns are idempotent."""
+    if not rows:
+        raise ValueError(f"No rows parsed for raw.{table}")
+
+    # source_file, source_row and loaded_at provide lineage.
     all_columns = [*columns, "source_file", "source_row"]
     definition = ", ".join(
         f"{c} {'INTEGER' if c == 'source_row' else 'VARCHAR'}"
@@ -165,16 +168,14 @@ def write_table(con, table, columns, rows):
     placeholders = ", ".join("?" * (len(all_columns) + 1))
     con.executemany(
         f"INSERT INTO raw.{table} VALUES ({placeholders})",
-        # Leere Zellen werden NULL, NICHT 0: Wir wissen nicht, ob Nav damit
-        # "null Stellen" oder "keine Angabe" meint.
+        # Empty cells become NULL, not 0: Nav may mean "none" or "not reported".
         [[None if v == "" else v for v in row] + [loaded_at] for row in rows],
     )
-    print(f"raw.{table}: {len(rows)} Zeilen geladen")
+    print(f"raw.{table}: {len(rows)} rows loaded")
 
 
 def main():
-    # Erst alle Dateien lesen und prüfen, dann schreiben. Ist eine Datei
-    # fehlerhaft, bleibt die Datenbank unverändert.
+    # Parse everything before writing, so a bad file leaves the DB untouched.
     tables = {
         "ledige_kommune": parse_ledige(LEDIGE_FILE),
         "stillinger_kommune": parse_stillinger_kommune(KOMMUNE_FILE),
@@ -183,7 +184,7 @@ def main():
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(DB_PATH)) as con:
-        # Transaktion: entweder alle drei Tabellen oder keine.
+        # All three tables or none.
         con.execute("BEGIN")
         con.execute("CREATE SCHEMA IF NOT EXISTS raw")
         for table, (columns, rows) in tables.items():
