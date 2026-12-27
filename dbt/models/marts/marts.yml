@@ -1,0 +1,19 @@
+version: 2
+models:
+  - name: dim_kommune
+    columns:
+      - name: kommune_nr
+        data_tests: [not_null, unique]
+      - name: fylke_navn
+        data_tests: [not_null]
+  - name: fct_arbeidsmarked_kommune
+    columns:
+      - name: kommune_nr
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_kommune')
+                field: kommune_nr
+      - name: periode
+        data_tests: [not_null]

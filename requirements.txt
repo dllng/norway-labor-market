@@ -1,2 +1,4 @@
 duckdb
 openpyxl
+"dbt-core<2" 
+dbt-duckdb
