@@ -1,5 +1,10 @@
 # The Labour Market in Your Area
 
+## Result
+
+![alt text](image.png)
+![alt text](image-1.png)
+
 ## Problem statement
 What does the labour market look like in a selected county or
 municipality, and how is it developing over time?
