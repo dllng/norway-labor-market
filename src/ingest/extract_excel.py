@@ -29,12 +29,17 @@ EXPORTS = [
 ]
 
 
-def find_latest(pattern):
-    """Return the newest matching file (names start with YYYYMM)."""
+def find_latest_per_year(pattern):
+    """Return {year: newest matching file} (names start with YYYYMM)."""
     matches = sorted(INPUT_DIR.glob(pattern))
     if not matches:
         raise FileNotFoundError(f"No file matching {pattern} in {INPUT_DIR}")
-    return matches[-1]
+    latest = {}
+    for path in matches:  # sorted, so later releases overwrite earlier ones
+        if not path.name[:4].isdigit():
+            raise ValueError(f"{path.name}: expected a YYYYMM prefix")
+        latest[path.name[:4]] = path
+    return latest
 
 
 def export_sheet(source, sheet_name, target):
@@ -56,11 +61,8 @@ def export_sheet(source, sheet_name, target):
 
 def main():
     for pattern, sheet_name, output in EXPORTS:
-        source = find_latest(pattern)
-        year = source.name[:4]
-        if not year.isdigit():
-            raise ValueError(f"{source.name}: expected a YYYYMM prefix")
-        export_sheet(source, sheet_name, RAW_DIR / output.format(year=year))
+        for year, source in find_latest_per_year(pattern).items():
+            export_sheet(source, sheet_name, RAW_DIR / output.format(year=year))
 
 
 if __name__ == "__main__":

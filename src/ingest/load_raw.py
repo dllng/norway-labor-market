@@ -24,11 +24,6 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "data" / "warehouse.duckdb"
 RAW_DIR = ROOT / "data" / "raw"
-YEAR = "2026"
-
-LEDIGE_FILE = RAW_DIR / "nav_ledige" / YEAR / "fylke_kommune.csv"
-KOMMUNE_FILE = RAW_DIR / "nav_stillinger" / YEAR / "kommune.csv"
-YRKE_FILE = RAW_DIR / "nav_stillinger" / YEAR / "yrke.csv"
 
 MONTHS = ["Januar", "Februar", "Mars", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Desember"]
@@ -69,9 +64,9 @@ def check_year(rows, path):
     for row in rows[:10]:
         for cell in row:
             match = re.fullmatch(r"Januar - \w+ (\d{4})", cell)
-            if match and match.group(1) == YEAR:
+            if match and match.group(1) == path.parent.name:
                 return
-    raise ValueError(f"{path.name}: no title for year {YEAR}")
+    raise ValueError(f"{path.name}: no title for year {path.parent.name}")
 
 
 def parse_blocks(path):
@@ -109,7 +104,8 @@ def parse_blocks(path):
             raise ValueError(f"{path.name}, line {n}: data without header")
 
         result.append([section, label, row_type(label),
-                       *month_values(row, positions), YEAR, path.name, n])
+                       *month_values(row, positions),
+                       path.parent.name, path.name, n])
     return result
 
 
@@ -144,7 +140,8 @@ def parse_stillinger_kommune(path):
 
         fylke_nr, label = row[1], row[2]
         result.append([fylke_nr, label, row_type(label),
-                       *month_values(row, positions), YEAR, path.name, n])
+                       *month_values(row, positions),
+                       path.parent.name, path.name, n])
 
     columns = ["fylke_nr", "kommune", "row_type", *MONTH_COLUMNS, "aar"]
     return columns, result
@@ -174,12 +171,27 @@ def write_table(con, table, columns, rows):
     print(f"raw.{table}: {len(rows)} rows loaded")
 
 
+def parse_all_years(parser, source, filename):
+    """Run a parser on every data/raw/<source>/<year>/ folder and combine."""
+    paths = sorted((RAW_DIR / source).glob(f"[0-9][0-9][0-9][0-9]/{filename}"))
+    if not paths:
+        raise FileNotFoundError(f"No {filename} below {RAW_DIR / source}")
+    rows = []
+    for path in paths:
+        columns, year_rows = parser(path)
+        rows.extend(year_rows)
+    return columns, rows
+
+
 def main():
     # Parse everything before writing, so a bad file leaves the DB untouched.
     tables = {
-        "ledige_kommune": parse_ledige(LEDIGE_FILE),
-        "stillinger_kommune": parse_stillinger_kommune(KOMMUNE_FILE),
-        "stillinger_yrke": parse_stillinger_yrke(YRKE_FILE),
+        "ledige_kommune": parse_all_years(
+            parse_ledige, "nav_ledige", "fylke_kommune.csv"),
+        "stillinger_kommune": parse_all_years(
+            parse_stillinger_kommune, "nav_stillinger", "kommune.csv"),
+        "stillinger_yrke": parse_all_years(
+            parse_stillinger_yrke, "nav_stillinger", "yrke.csv"),
     }
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)

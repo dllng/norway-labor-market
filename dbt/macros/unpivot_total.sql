@@ -8,7 +8,7 @@ select
         list_position(['{{ months | join("', '") }}'], monat),
         1
     ) as periode,
-    cast(antall as integer) as antall
+    try_cast(antall as integer) as antall
 from (
     select aar, {{ months | join(', ') }}
     from {{ source_relation }}

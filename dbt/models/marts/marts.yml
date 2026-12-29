@@ -17,3 +17,7 @@ models:
                 field: kommune_nr
       - name: periode
         data_tests: [not_null]
+  - name: fct_arbeidsmarked_norge
+    columns:
+      - name: periode
+        data_tests: [not_null, unique]
