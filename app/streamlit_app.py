@@ -133,7 +133,5 @@ st.bar_chart(yrker, x="yrkesgruppe", y="nye_stillinger", horizontal=True,
              sort="-nye_stillinger", x_label="Nye stillinger", y_label="")
 
 st.caption(
-    "Kilde: Nav (CC BY 4.0), bearbeidet i dette prosjektet. Helt ledige er en "
-    "beholdning, nye stillinger er en tilgang i måneden. Pendling gjør tallene "
-    "for små kommuner usikre."
+    "Kilde: Nav (CC BY 4.0), bearbeidet i dette prosjektet. "
 )

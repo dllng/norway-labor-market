@@ -1,12 +1,26 @@
 # The Labour Market in Your Area
 
-## Result
+## Problem statement
+**What does the labour market look like in Norway, a selected county or
+municipality, and how does it develop over time?**
+
+## Dashboard overview
 
 ![alt text](images/dashboard.png)
 
-## Problem statement
-What does the labour market look like in Norway, a selected county or
-municipality, and how does it develop over time?
+Dashboard: [Arbeidsmarkedet i ditt omrade](https://norway-labor-market.streamlit.app/#arbeidsmarkedet-i-ditt-omrade)
+
+## Key findings
+📅 Start vs. end of year: In 2026, January recorded 80% more (1.8x) new job postings than November. In 2025, January recorded 140% more (2.4x) new job postings than November.
+
+📉 Registered unemployment: Between January and November 2026, the number of registered fully unemployed individuals decreased by nearly 10,000.
+
+📍 Regional ratio (unemployed per new posting): WIP (new vis ratios per kommune)
+
+🔄 Occupation group comparison: By late 2026, new job postings in IT occupations were ~29% lower (1.4x fewer) compared to the previous year, while postings in healthcare were 20% higher (1.2x more).
+
+📊 June–July comparison (2025 vs. 2026): Between June and July 2026, new job postings decreased by 43.2%, sitting 31.3% below July 2025. Over the same June–July period in 2025, postings increased by 14.9%.
+
 
 ## Target audience
 Public sector employees, consultants and others who need a quick
@@ -143,12 +157,11 @@ Nav is not responsible for these changes and does not endorse the project.
 - The figures do not show causal relationships.
 
 ## Status
-First version working. Planned: year-over-year comparison and automated
-data retrieval.
+First version working.
 
-## Lessons learned
-- Excel exports need explicit parsing: title rows, stacked blocks and
-  empty columns.
-- Missing and suppressed values are not the same as zero.
-- Nav's total rows are useful for reconciling results.
-- Stock and flow figures must be interpreted differently.
+## Future work
+### New visualization 
+Ratios (unemployed per new posting) by municipality
+### Workaround for streamlit inactivity
+Streamlit apps go to sleep to save resources when nobody opens them (for example, Streamlit Community Cloud has put apps to sleep after around 12 hours of inactivity, down from older multi-day windows).
+- Community post on https://discuss.streamlit.io/: [Web-apps keeps on sleeping after 30 minutes or a day of inactivity](https://discuss.streamlit.io/t/web-apps-keeps-on-sleeping-after-30-minutes-or-a-day-of-inactivity/97350)
