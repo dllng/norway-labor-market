@@ -17,7 +17,7 @@ municipality, and how does it develop over time?**
 
 📉 Registered unemployment: Between January and November 2026, the number of registered fully unemployed individuals decreased by nearly 10,000.
 
-📍 Regional ratio (unemployed per new posting): At the county level, the lowest ratios were recorded in Svalbard (0.5) and Troms (0.8), while the highest ratios were recorded in Akershus (2.9) and Østfold (2.9).
+📍 Regional ratio (unemployed per new posting): In 2026, at the county level, the lowest ratios were recorded in Svalbard (0.5) and Troms (0.8), while the highest ratios were recorded in Akershus (2.9) and Østfold (2.9).
 
 🔄 Occupation group comparison: By late 2026, new job postings in IT occupations were ~29% lower (1.4x fewer) compared to the previous year, while postings in healthcare were 20% higher (1.2x more).
 

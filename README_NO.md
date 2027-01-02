@@ -16,7 +16,7 @@
 
 📉 Registrert arbeidsledighet: Mellom januar og november 2026 gikk antallet registrerte helt ledige ned med nesten 10 000 personer.
 
-📍 Regionalt forholdstall (ledige per ny stilling): På fylkesnivå ble de laveste forholdstallene registrert på Svalbard (0,5) og i Troms (0,8), mens de høyeste forholdstallene ble registrert i Akershus (2,9) og Østfold (2,9).
+📍 Regionalt forholdstall (ledige per ny stilling): I 2026 ble de laveste forholdstallene på fylkesnivå registrert på Svalbard (0,5) og i Troms (0,8), mens de høyeste forholdstallene ble registrert i Akershus (2,9) og Østfold (2,9).
 
 🔄 Sammenligning av yrkesgrupper: Mot slutten av 2026 var antallet nye stillingsutlysninger innen IT-yrker omtrent 29 % lavere (1,4x færre) sammenlignet med året før, mens utlysningene innen helse og omsorg var 20 % høyere (1,2x flere).
 
