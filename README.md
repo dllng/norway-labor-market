@@ -1,5 +1,6 @@
 # The Labour Market in Your Area
 
+**Norwegian version:** A Norwegian (Bokmål) version of this documentation is available in [README_NO.md](README_NO.md).
 ## Problem statement
 **What does the labour market look like in Norway, a selected county or
 municipality, and how does it develop over time?**
