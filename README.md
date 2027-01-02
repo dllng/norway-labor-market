@@ -6,16 +6,18 @@ municipality, and how does it develop over time?**
 
 ## Dashboard overview
 
-![alt text](images/dashboard.png)
+**Dashboard**: [Arbeidsmarkedet i ditt omrade](https://norway-labor-market.streamlit.app/#arbeidsmarkedet-i-ditt-omrade)
 
-Dashboard: [Arbeidsmarkedet i ditt omrade](https://norway-labor-market.streamlit.app/#arbeidsmarkedet-i-ditt-omrade)
+> **Note:** Streamlit Community Cloud puts apps to sleep after about 12 hours of inactivity to save resources. If the dashboard is asleep, simply click **"Yes, get this app back up!"** and wait a few seconds for it to wake up.
+
+![alt text](images/dashboard.png)
 
 ## Key findings
 📅 Start vs. end of year: In 2026, January recorded 80% more (1.8x) new job postings than November. In 2025, January recorded 140% more (2.4x) new job postings than November.
 
 📉 Registered unemployment: Between January and November 2026, the number of registered fully unemployed individuals decreased by nearly 10,000.
 
-📍 Regional ratio (unemployed per new posting): WIP (new vis ratios per kommune)
+📍 Regional ratio (unemployed per new posting): At the county level, the lowest ratios were recorded in Svalbard (0.5) and Troms (0.8), while the highest ratios were recorded in Akershus (2.9) and Østfold (2.9).
 
 🔄 Occupation group comparison: By late 2026, new job postings in IT occupations were ~29% lower (1.4x fewer) compared to the previous year, while postings in healthcare were 20% higher (1.2x more).
 
@@ -138,30 +140,16 @@ Source: Nav. Nav's statistics are open data licensed under
 The data has been transformed, combined and aggregated in this project.
 Nav is not responsible for these changes and does not endorse the project.
 
-## Limitations
-- Vacancies are new advertisements in a month, not all vacancies open
-  right now.
-- Unemployment is a stock figure, new vacancies are a flow.
-- Occupation figures are available at national level only.
-- Small values are suppressed by Nav, so some county sums are too low.
-- Unemployed are counted by residence, vacancies by workplace. Commuting
-  makes the metric uncertain for small municipalities.
-- The vacancy statistics do not cover the whole job market. Informal
-  openings, such as those filled through personal networks, are missing.
-- Nav's documentation, as far as checked, does not say whether ads from
-  FINN.no, LinkedIn or other individual platforms are included.
-- Nav adjusts the number of positions in some ads (for example, very
-  large or duplicate ads).
-- April–July 2025: a new job seeker register at Nav caused a break in the
-  unemployment statistics. Compare 2025 and 2026 with caution.
-- The figures do not show causal relationships.
+## Begrensninger
+- Ledige stillinger er nye utlysninger i løpet av en måned, ikke alle stillinger som er ledige akkurat nå. Navs dokumentasjon, så langt den er sjekket, sier ikke om annonser fra FINN.no, LinkedIn eller andre enkeltplattformer er inkludert.
+- Små tall er prikket (undertrykt) av Nav av personvernhensyn, slik at enkelte fylkessummer er for lave.
+- Helt ledige telles etter bosted, mens ledige stillinger telles etter arbeidssted. Pendling gjør forholdstallet usikkert for små kommuner.
+- April–juli 2025: Et nytt arbeidssøkerregister hos Nav førte til et brudd i ledighetsstatistikken. Sammenlign 2025 og 2026 med varsomhet.
 
 ## Status
 First version working.
 
 ## Future work
-### New visualization 
-Ratios (unemployed per new posting) by municipality
 ### Workaround for streamlit inactivity
 Streamlit apps go to sleep to save resources when nobody opens them (for example, Streamlit Community Cloud has put apps to sleep after around 12 hours of inactivity, down from older multi-day windows).
 - Community post on https://discuss.streamlit.io/: [Web-apps keeps on sleeping after 30 minutes or a day of inactivity](https://discuss.streamlit.io/t/web-apps-keeps-on-sleeping-after-30-minutes-or-a-day-of-inactivity/97350)
