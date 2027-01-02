@@ -141,11 +141,12 @@ Source: Nav. Nav's statistics are open data licensed under
 The data has been transformed, combined and aggregated in this project.
 Nav is not responsible for these changes and does not endorse the project.
 
-## Begrensninger
-- Ledige stillinger er nye utlysninger i løpet av en måned, ikke alle stillinger som er ledige akkurat nå. Navs dokumentasjon, så langt den er sjekket, sier ikke om annonser fra FINN.no, LinkedIn eller andre enkeltplattformer er inkludert.
-- Små tall er prikket (undertrykt) av Nav av personvernhensyn, slik at enkelte fylkessummer er for lave.
-- Helt ledige telles etter bosted, mens ledige stillinger telles etter arbeidssted. Pendling gjør forholdstallet usikkert for små kommuner.
-- April–juli 2025: Et nytt arbeidssøkerregister hos Nav førte til et brudd i ledighetsstatistikken. Sammenlign 2025 og 2026 med varsomhet.
+## Limitations
+- Vacancies are new advertisements in a month, not all vacancies open right now. Nav's documentation, as far as checked, does not say whether ads from FINN.no, LinkedIn or other individual platforms are included.
+- Small values are suppressed by Nav for privacy reasons, so some county sums are too low.
+- Unemployed are counted by residence, vacancies by workplace. Commuting makes the metric uncertain for small municipalities.
+- April–July 2025: a new job seeker register at Nav caused a break in the unemployment statistics. Compare 2025 and 2026 with caution.
+
 
 ## Status
 First version working.

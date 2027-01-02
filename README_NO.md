@@ -135,16 +135,10 @@ Dataene er transformert, kombinert og aggregert i dette prosjektet.
 Nav er ikke ansvarlig for disse endringene og går ikke god for prosjektet.
 
 ## Begrensninger
-- Ledige stillinger er nye utlysninger i løpet av en måned, ikke alle stillinger som er ledige akkurat nå.
-- Arbeidsledighet er et beholdningstall (stock), mens nye stillinger er et strømningstall (flow).
-- Yrkesfordelte tall er kun tilgjengelige på nasjonalt nivå.
+- Ledige stillinger er nye utlysninger i løpet av en måned, ikke alle stillinger som er ledige akkurat nå. Navs dokumentasjon, så langt den er sjekket, sier ikke om annonser fra FINN.no, LinkedIn eller andre enkeltplattformer er inkludert.
 - Små tall er prikket (undertrykt) av Nav av personvernhensyn, slik at enkelte fylkessummer er for lave.
 - Helt ledige telles etter bosted, mens ledige stillinger telles etter arbeidssted. Pendling gjør forholdstallet usikkert for små kommuner.
-- Stillingsstatistikken dekker ikke hele arbeidsmarkedet. Uformelle stillinger, som besettes gjennom personlige nettverk, mangler.
-- Navs dokumentasjon, så langt den er sjekket, sier ikke om annonser fra FINN.no, LinkedIn eller andre enkeltplattformer er inkludert.
-- Nav justerer antallet stillinger i enkelte annonser (for eksempel svært store annonser eller duplikater).
 - April–juli 2025: Et nytt arbeidssøkerregister hos Nav førte til et brudd i ledighetsstatistikken. Sammenlign 2025 og 2026 med varsomhet.
-- Tallene viser ikke årsakssammenhenger.
 
 ## Status
 Første versjon fungerer.
